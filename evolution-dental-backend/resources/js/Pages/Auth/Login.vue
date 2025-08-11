@@ -19,6 +19,7 @@ defineProps({
 const form = useForm({
     email: '',
     password: '',
+    branch_code: '',
     remember: false,
 });
 
@@ -67,6 +68,19 @@ const submit = () => {
                 />
 
                 <InputError class="mt-2" :message="form.errors.password" />
+            </div>
+
+            <div class="mt-4">
+                <InputLabel for="branch_code" value="Branch Code" />
+                <TextInput
+                    id="branch_code"
+                    type="text"
+                    class="mt-1 block w-full"
+                    v-model="form.branch_code"
+                    placeholder="e.g. HQ"
+                    required
+                />
+                <InputError class="mt-2" :message="form.errors.branch_code" />
             </div>
 
             <div class="mt-4 block">

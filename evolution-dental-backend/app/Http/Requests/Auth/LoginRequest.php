@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use App\Models\Branch;
 
 class LoginRequest extends FormRequest
 {
@@ -29,6 +30,7 @@ class LoginRequest extends FormRequest
         return [
             'email' => ['required', 'string', 'email'],
             'password' => ['required', 'string'],
+            'branch_code' => ['required','string','exists:branches,code'],
         ];
     }
 
@@ -41,12 +43,31 @@ class LoginRequest extends FormRequest
     {
         $this->ensureIsNotRateLimited();
 
+        $branch = Branch::where('code', $this->string('branch_code'))->first();
+        if (! $branch) {
+            throw ValidationException::withMessages([
+                'branch_code' => 'Invalid branch code.',
+            ]);
+        }
+
+        // Attempt auth
         if (! Auth::attempt($this->only('email', 'password'), $this->boolean('remember'))) {
             RateLimiter::hit($this->throttleKey());
 
             throw ValidationException::withMessages([
                 'email' => trans('auth.failed'),
             ]);
+        }
+
+        // Ensure the authenticated user belongs to this branch unless user is global role
+        $user = $this->user();
+        if (! $user->hasAnyRole(['super-admin','admin','store-manager','accountant','hr'])) {
+            if ($user->branch_id !== $branch->id) {
+                Auth::logout();
+                throw ValidationException::withMessages([
+                    'branch_code' => 'You are not assigned to this branch.',
+                ]);
+            }
         }
 
         RateLimiter::clear($this->throttleKey());
