@@ -1,0 +1,12 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+
+class Practice extends Model
+{
+    protected $fillable = [
+        'name','code','description','base_price','is_active'
+    ];
+}
